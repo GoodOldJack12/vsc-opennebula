@@ -54,7 +54,8 @@ resource "opennebula_virtual_router_instance" "main" {
     boot = "disk0"
   }
   disk {
-    image_id = data.opennebula_image.image.id
+    image_id   = data.opennebula_image.image.id
+    disk_label = "root"
   }
   lifecycle {
     create_before_destroy = true

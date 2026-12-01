@@ -52,12 +52,14 @@ resource "opennebula_virtual_machine" "main" {
     machine = "q35"
   }
   disk {
-    image_id = module.rootdisk.disk_id
+    image_id   = module.rootdisk.disk_id
+    disk_label = "root"
   }
   dynamic "disk" {
     for_each = module.disks
     content {
-      image_id = disk.value.disk_id
+      image_id   = disk.value.disk_id
+      disk_label = disk.value.name
     }
   }
   nic {
