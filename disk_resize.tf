@@ -1,7 +1,7 @@
 check "disk_resize" {
   assert {
     condition     = opennebula_virtual_machine.main.disk[0].computed_size == local.rootdisk_size
-    error_message = "Disk 0 is ${opennebula_virtual_machine.main.disk[0].computed_size} MiB, expected ${local.rootdisk_size}. Resize the disk via the dashboard or with: `onevm disk-resize ${opennebula_virtual_machine.main.id} 0 ${local.rootdisk_size}`"
+    error_message = "Disk 0 is ${opennebula_virtual_machine.main.disk[0].computed_size} MiB, expected ${coalesce(local.rootdisk_size,"null")}. Run `tofu apply` again to resize the disk"
   }
 }
 check "disk_count" {

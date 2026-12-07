@@ -4,9 +4,6 @@ variable "vm_name" {
 variable "image_name" {
   description = "Name of the OS Image. See `oneimage list`."
 }
-locals {
-  rootdisk_size = var.rootdisk_size * 1024
-}
 variable "rootdisk_size" {
   description = "Size of the bootdisk in Gibibyte. Needs to be manually resized after apply."
   type        = number
