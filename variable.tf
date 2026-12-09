@@ -1,8 +1,13 @@
+locals {
+  vm_unique_name = "${var.vm_name}-${random_id.vm.hex}"
+}
 variable "vm_name" {
   type = string
 }
 variable "image_name" {
-  description = "Name of the OS Image. See `oneimage list`."
+  description = "Name of the OS Image. Mutually exclusive with `attach_image_id`"
+  type        = string
+  default     = null
 }
 variable "rootdisk_size" {
   description = "Size of the bootdisk in Gibibyte. Needs to be manually resized after apply."
@@ -35,6 +40,7 @@ variable "disks" {
   type = map(object({
     size     = optional(number)
     image_id = optional(string)
+    clone    = optional(bool, false)
   }))
   default = {}
 
@@ -47,6 +53,21 @@ variable "disks" {
       )
     ])
     error_message = "`image_id` is mutually exclusive with `size`!"
+  }
+  validation {
+    condition = alltrue([
+      for name, d in var.disks : (!d.clone || d.image_id != null)
+    ])
+    error_message = "`clone = true` requires `image_id` to be specified."
+  }
+}
+variable "attach_image_id" {
+  type        = number
+  description = "Specify a disk to attach as rootdisk instead of cloning `image_name`. Mutually exclusive with `image_name`."
+  default     = null
+  validation {
+    condition     = (var.image_name != null) != (var.attach_image_id != null)
+    error_message = "Exactly one of image_name or attach_image_id must be set."
   }
 }
 variable "custom_context" {

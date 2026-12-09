@@ -17,6 +17,7 @@ resource "opennebula_image" "image" {
   datastore_id     = 100
   persistent       = var.persistent
   lifecycle {
-    ignore_changes = [size] # For some reason this forces a recreate
+    ignore_changes = [size, name] # For some reason "size" forces a recreate
+    enabled        = var.disk_type == "disk" || var.disk_type == "image" && var.clone
   }
 }

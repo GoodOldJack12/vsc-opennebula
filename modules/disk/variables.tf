@@ -60,3 +60,8 @@ variable "persistent" {
   type    = bool
   default = false
 }
+variable "clone" {
+  type        = bool
+  default     = true
+  description = "Clone the image_name or image_id into a new image"
+}

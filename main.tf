@@ -21,9 +21,11 @@ locals {
 module "rootdisk" {
   source     = "./modules/disk"
   disk_type  = "image"
+  image_id   = var.attach_image_id
   image_name = var.image_name
-  name       = "${var.vm_name}_root_${substr(md5(var.image_name), 0, 6)}"
+  name       = "${local.vm_unique_name}_root"
   persistent = true
+  clone      = var.attach_image_id == null
 }
 module "disks" {
   for_each   = var.disks
@@ -31,7 +33,8 @@ module "disks" {
   disk_type  = each.value.image_id == null ? "disk" : "image"
   image_id   = each.value.image_id
   size       = try(each.value.size * 1024, null)
-  name       = each.key
+  name       = "${local.vm_unique_name}-${each.key}"
+  clone      = each.value.clone
   persistent = true
 }
 data "opennebula_image" "vsc_routes" {
@@ -39,8 +42,8 @@ data "opennebula_image" "vsc_routes" {
 }
 # Marker file to indicate the VM already exists
 locals {
-  vm_marker   = "./.virtual_machines/${var.vm_name}"
-  vm_exists   = fileexists(local.vm_marker)
+  vm_marker     = "./.virtual_machines/${var.vm_name}"
+  vm_exists     = fileexists(local.vm_marker)
   rootdisk_size = local.vm_exists ? var.rootdisk_size * 1024 : null
 }
 resource "local_file" "created" {
@@ -54,8 +57,11 @@ resource "local_file" "created" {
     replace_triggered_by = [opennebula_virtual_machine.main.id]
   }
 }
+resource "random_id" "vm" {
+  byte_length = 4
+}
 resource "opennebula_virtual_machine" "main" {
-  name        = var.vm_name
+  name        = local.vm_unique_name
   description = "VM"
   cpu         = coalesce(var.cpu, data.opennebula_template.template.cpu)
   vcpu        = coalesce(var.cpu, data.opennebula_template.template.cpu)
