@@ -32,7 +32,7 @@ module "disks" {
   source     = "./modules/disk"
   disk_type  = each.value.image_id == null ? "disk" : "image"
   image_id   = each.value.image_id
-  size       = try(each.value.size * 1024, null)
+  size       = local.vm_exists ? try(each.value.size * 1024, null) : null
   name       = "${local.vm_unique_name}-${each.key}"
   clone      = each.value.clone
   persistent = true
@@ -83,6 +83,7 @@ resource "opennebula_virtual_machine" "main" {
     content {
       image_id   = disk.value.disk_id
       disk_label = disk.key
+      size       = disk.value.size
     }
   }
   nic {

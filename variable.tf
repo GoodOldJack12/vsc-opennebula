@@ -43,17 +43,6 @@ variable "disks" {
     clone    = optional(bool, false)
   }))
   default = {}
-
-  validation {
-    condition = alltrue([
-      for name, d in var.disks : (
-        d.image_id != null
-        ? (d.size == null)
-        : (d.size != null)
-      )
-    ])
-    error_message = "`image_id` is mutually exclusive with `size`!"
-  }
   validation {
     condition = alltrue([
       for name, d in var.disks : (!d.clone || d.image_id != null)
