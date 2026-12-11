@@ -2,7 +2,7 @@ terraform {
   required_providers {
     opennebula = {
       source  = "OpenNebula/opennebula"
-      version = "~> 1.5.0"
+      version = "~> 1.6.0"
     }
     shell = {
       source  = "scottwinkler/shell"

@@ -5,13 +5,6 @@ variable "disk_type" {
     condition     = contains(["image", "disk"], var.disk_type)
     error_message = "disk_type must be one of: image, disk."
   }
-
-  # image: size must not be set
-  validation {
-    condition     = var.disk_type != "image" || var.size == null
-    error_message = "`size` is incompatible with disk_type `image`."
-  }
-
   # disk: size is required
   validation {
     condition     = var.disk_type != "disk" || var.size != null
@@ -31,6 +24,10 @@ variable "disk_type" {
   }
 }
 
+locals {
+  # Just ignore disk size if it's an image
+  size = var.disk_type == "image" ? null : var.size
+}
 variable "size" {
   type    = number
   default = null
@@ -59,4 +56,9 @@ variable "name" {
 variable "persistent" {
   type    = bool
   default = false
+}
+variable "clone" {
+  type        = bool
+  default     = true
+  description = "Clone the image_name or image_id into a new image"
 }

@@ -21,25 +21,47 @@ locals {
 module "rootdisk" {
   source     = "./modules/disk"
   disk_type  = "image"
+  image_id   = var.attach_image_id
   image_name = var.image_name
-  name       = "${var.vm_name}_root_${substr(md5(var.image_name), 0, 6)}"
+  name       = "${local.vm_unique_name}_root"
   persistent = true
+  clone      = var.attach_image_id == null
 }
 module "disks" {
   for_each   = var.disks
   source     = "./modules/disk"
   disk_type  = each.value.image_id == null ? "disk" : "image"
   image_id   = each.value.image_id
-  size       = try(each.value.size * 1024, null)
-  name       = each.key
+  size       = local.vm_exists ? try(each.value.size * 1024, null) : null
+  name       = "${local.vm_unique_name}-${each.key}"
+  clone      = each.value.clone
   persistent = true
 }
 data "opennebula_image" "vsc_routes" {
   name = "vsc_vm_routes.sh"
 }
+# Marker file to indicate the VM already exists
+locals {
+  vm_marker     = "./.virtual_machines/${var.vm_name}"
+  vm_exists     = fileexists(local.vm_marker)
+  rootdisk_size = local.vm_exists ? var.rootdisk_size * 1024 : null
+}
+resource "local_file" "created" {
+  filename = local.vm_marker
+  content  = <<-EOF
+  # This file merely indicates that a VM exists, to work around an Opennebula limitation
+  VM_NAME=${var.vm_name}
+  EOF
 
+  lifecycle {
+    replace_triggered_by = [opennebula_virtual_machine.main.id]
+  }
+}
+resource "random_id" "vm" {
+  byte_length = 4
+}
 resource "opennebula_virtual_machine" "main" {
-  name        = var.vm_name
+  name        = local.vm_unique_name
   description = "VM"
   cpu         = coalesce(var.cpu, data.opennebula_template.template.cpu)
   vcpu        = coalesce(var.cpu, data.opennebula_template.template.cpu)
@@ -52,12 +74,16 @@ resource "opennebula_virtual_machine" "main" {
     machine = "q35"
   }
   disk {
-    image_id = module.rootdisk.disk_id
+    image_id   = module.rootdisk.disk_id
+    disk_label = "root"
+    size       = local.rootdisk_size
   }
   dynamic "disk" {
     for_each = module.disks
     content {
-      image_id = disk.value.disk_id
+      image_id   = disk.value.disk_id
+      disk_label = disk.key
+      size       = disk.value.size
     }
   }
   nic {
@@ -91,7 +117,7 @@ resource "opennebula_virtual_machine" "main" {
       condition     = self.cpu <= local.MAX_CPU
       error_message = "CPU may not exceed ${local.MAX_CPU}."
     }
-    ignore_changes       = [disk, template_section]
+    ignore_changes       = [template_section]
     replace_triggered_by = [terraform_data.image]
   }
 }
