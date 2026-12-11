@@ -15,10 +15,10 @@ module "ExampleWithDisks" {
   rootdisk_size = 30
   disks = {
     "DataDisk" = {
-      size = 30 # Initial size. Increases need to be done manually.
+      size = 30
     }
     "ImageDisk" = {
-      image_id = 10 # Disk will have the same size as the image until manually increased.
+      image_id = 10
     }
   }
 }
